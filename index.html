@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>電卓</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ffffff">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .calc {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 1.5rem;
+      width: 300px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+    }
+    .display {
+      background: #f0f0f0;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      text-align: right;
+    }
+    .sub-display {
+      font-size: 13px;
+      color: #999;
+      min-height: 18px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 4px;
+    }
+    .main-display {
+      font-size: 34px;
+      font-weight: 500;
+      color: #111;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .btn {
+      height: 60px;
+      border-radius: 10px;
+      border: none;
+      background: #f0f0f0;
+      color: #111;
+      font-size: 18px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background 0.1s, transform 0.08s;
+    }
+    .btn:active { transform: scale(0.94); }
+    .btn:hover { background: #e0e0e0; }
+    .btn.op {
+      background: #e8f0fe;
+      color: #1a73e8;
+      font-weight: 500;
+    }
+    .btn.op:hover { background: #d2e3fc; }
+    .btn.eq {
+      background: #1a73e8;
+      color: #fff;
+      font-weight: 500;
+    }
+    .btn.eq:hover { background: #1557b0; }
+    .btn.clear {
+      background: #fce8e6;
+      color: #d93025;
+    }
+    .btn.clear:hover { background: #f5c6c3; }
+    .btn.span2 { grid-column: span 2; }
+  </style>
+</head>
+<body>
+<div class="calc">
+  <div class="display">
+    <div class="sub-display" id="sub"></div>
+    <div class="main-display" id="main">0</div>
+  </div>
+  <div class="btn-grid">
+    <button class="btn clear" onclick="calc('AC')">AC</button>
+    <button class="btn op"    onclick="calc('+/-')">+/−</button>
+    <button class="btn op"    onclick="calc('%')">%</button>
+    <button class="btn op"    onclick="calc('÷')">÷</button>
+
+    <button class="btn" onclick="calc('7')">7</button>
+    <button class="btn" onclick="calc('8')">8</button>
+    <button class="btn" onclick="calc('9')">9</button>
+    <button class="btn op" onclick="calc('×')">×</button>
+
+    <button class="btn" onclick="calc('4')">4</button>
+    <button class="btn" onclick="calc('5')">5</button>
+    <button class="btn" onclick="calc('6')">6</button>
+    <button class="btn op" onclick="calc('−')">−</button>
+
+    <button class="btn" onclick="calc('1')">1</button>
+    <button class="btn" onclick="calc('2')">2</button>
+    <button class="btn" onclick="calc('3')">3</button>
+    <button class="btn op" onclick="calc('+')">+</button>
+
+    <button class="btn span2" onclick="calc('0')">0</button>
+    <button class="btn" onclick="calc('.')">.</button>
+    <button class="btn eq"  onclick="calc('=')">＝</button>
+  </div>
+</div>
+
+<script>
+  let current = '0', prev = '', op = '', justCalc = false;
+  const main = document.getElementById('main');
+  const sub  = document.getElementById('sub');
+
+  function updateDisplay() {
+    main.textContent = current;
+    sub.textContent  = prev && op ? prev + ' ' + op : '';
+  }
+
+  function calc(key) {
+    if (key === 'AC') {
+      current = '0'; prev = ''; op = ''; justCalc = false;
+    } else if (key === '+/-') {
+      if (current !== '0') current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    } else if (key === '%') {
+      current = String(parseFloat(current) / 100);
+    } else if (['+','−','×','÷'].includes(key)) {
+      if (prev && op && !justCalc) current = String(compute());
+      prev = current; op = key; justCalc = false; current = '0';
+    } else if (key === '=') {
+      if (!op || !prev) return;
+      const result = compute();
+      sub.textContent = prev + ' ' + op + ' ' + current + ' =';
+      current = String(result);
+      prev = ''; op = ''; justCalc = true;
+      main.textContent = current;
+      return;
+    } else if (key === '.') {
+      if (justCalc) { current = '0'; justCalc = false; }
+      if (!current.includes('.')) current += '.';
+    } else {
+      if (justCalc || current === '0') { current = key; justCalc = false; }
+      else current = current.length < 12 ? current + key : current;
+    }
+    updateDisplay();
+  }
+
+  function compute() {
+    const a = parseFloat(prev), b = parseFloat(current);
+    if (op === '+') return parseFloat((a + b).toPrecision(12));
+    if (op === '−') return parseFloat((a - b).toPrecision(12));
+    if (op === '×') return parseFloat((a * b).toPrecision(12));
+    if (op === '÷') return b !== 0 ? parseFloat((a / b).toPrecision(12)) : 'エラー';
+    return b;
+  }
+
+  document.addEventListener('keydown', e => {
+    const map = {
+      '0':'0','1':'1','2':'2','3':'3','4':'4',
+      '5':'5','6':'6','7':'7','8':'8','9':'9',
+      '.':'.','Enter':'=','=':'=','+':'+','-':'−','*':'×','/':'÷',
+      'Escape':'AC'
+    };
+    const k = map[e.key];
+    if (!k) return;
+    e.preventDefault();
+    calc(k);
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+</body>
+</html>
